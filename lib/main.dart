@@ -14,7 +14,8 @@ class KasirApp extends StatelessWidget {
     return MaterialApp(
       title: 'Aplikasi Kasir',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+        colorScheme: ColorScheme.fromSeed(seedColor: Color(0xFF5A3FD6)),
+        scaffoldBackgroundColor: Color(0xFFF7F5FA),
         useMaterial3: true,
       ),
       home: const LoginPage(),
