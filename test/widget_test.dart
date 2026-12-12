@@ -1,12 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import 'package:aplikasi_kasir/main.dart';
 import 'package:aplikasi_kasir/pages/catalog.dart';
+import 'package:aplikasi_kasir/providers/cart_provider.dart';
 
 void main() {
+  Widget buildApp() {
+    return ChangeNotifierProvider(
+      create: (context) => CartProvider(),
+      child: const KasirApp(),
+    );
+  }
+
   testWidgets('Halaman login tampil', (WidgetTester tester) async {
-    await tester.pumpWidget(const KasirApp());
+    await tester.pumpWidget(buildApp());
 
     expect(find.text('Masuk ke akun'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
@@ -18,7 +27,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const KasirApp());
+    await tester.pumpWidget(buildApp());
 
     await tester.tap(find.text('Masuk'));
     await tester.pump();

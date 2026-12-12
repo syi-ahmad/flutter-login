@@ -21,6 +21,7 @@ class _CatalogPageState extends State<CatalogPage> {
 
   final List<Map<String, dynamic>> _produk = [
     {
+      'id': 'kopi_susu_aren',
       'nama': 'Kopi Susu Aren',
       'harga': 22000,
       'kategori': 'Minuman',
@@ -28,6 +29,7 @@ class _CatalogPageState extends State<CatalogPage> {
       'warna': Color(0xFFF4F0FF),
     },
     {
+      'id': 'matcha_latte',
       'nama': 'Matcha Latte',
       'harga': 26000,
       'kategori': 'Minuman',
@@ -35,6 +37,7 @@ class _CatalogPageState extends State<CatalogPage> {
       'warna': Color(0xFFEDF7F0),
     },
     {
+      'id': 'cinnamon_roll',
       'nama': 'Cinnamon Roll',
       'harga': 18000,
       'kategori': 'Lainnya',
@@ -42,6 +45,7 @@ class _CatalogPageState extends State<CatalogPage> {
       'warna': Color(0xFFFFF4E6),
     },
     {
+      'id': 'nasi_goreng',
       'nama': 'Nasi Goreng Kampung',
       'harga': 28000,
       'kategori': 'Makanan',
@@ -49,6 +53,7 @@ class _CatalogPageState extends State<CatalogPage> {
       'warna': Color(0xFFFFF1EA),
     },
     {
+      'id': 'es_teh_lemon',
       'nama': 'Es Teh Lemon',
       'harga': 15000,
       'kategori': 'Minuman',
@@ -56,6 +61,7 @@ class _CatalogPageState extends State<CatalogPage> {
       'warna': Color(0xFFFBF6E4),
     },
     {
+      'id': 'donat_cokelat',
       'nama': 'Donat Cokelat',
       'harga': 12000,
       'kategori': 'Lainnya',
@@ -89,25 +95,19 @@ class _CatalogPageState extends State<CatalogPage> {
     return hasil;
   }
 
- int _jumlahItem() {
-  int jumlah = 0;
+  int _jumlahItem() {
+    int jumlah = 0;
 
-  for (var item in context.read<CartProvider>().items) {
-    jumlah += item['jumlah'] as int;
+    for (var item in context.read<CartProvider>().items) {
+      jumlah += item.quantity;
+    }
+
+    return jumlah;
   }
-
-  return jumlah;
-}
 
   int _totalHarga() {
-  int total = 0;
-
-  for (var item in context.read<CartProvider>().items) {
-    total += (item['harga'] as int) * (item['jumlah'] as int);
+    return context.read<CartProvider>().totalAmount.toInt();
   }
-
-  return total;
-}
 
   void _tambahKeKeranjang(Map<String, dynamic> produk) {
   context.read<CartProvider>().addToCart(produk);
@@ -122,11 +122,8 @@ class _CatalogPageState extends State<CatalogPage> {
   Future<void> _bukaKeranjang() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => CartPage(keranjang: context.read<CartProvider>().items)),
+      MaterialPageRoute(builder: (context) => const CartPage()),
     );
-
-    // Setelah kembali dari Cart, jumlah dan total di Catalog perlu diperbarui.
-    setState(() {});
   }
 
   void _bukaProfil() {

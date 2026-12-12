@@ -1,32 +1,64 @@
 import 'package:flutter/foundation.dart';
+import '../models/cart_item.dart';
 
 class CartProvider with ChangeNotifier {
-  final List<Map<String, dynamic>> _items = [];
+  final List<CartItem> _items = [];
 
-  List<Map<String, dynamic>> get items => _items;
+  List<CartItem> get items => _items;
 
   void addToCart(Map<String, dynamic> product) {
-    for (var item in _items) {
-      if (item['nama'] == product['nama']) {
-        item['jumlah'] = item['jumlah'] + 1;
-        notifyListeners();
-        return;
-      }
-    }
+    final index = _items.indexWhere(
+      (item) => item.id == product['id'],
+    );
 
-    _items.add({
-      ...product,
-      'jumlah': 1,
-    });
+    if (index >= 0) {
+      _items[index].quantity++;
+    } else {
+      _items.add(
+        CartItem(
+          id: product['id'],
+          title: product['nama'],
+          price: (product['harga'] as num).toDouble(),
+        ),
+      );
+    }
 
     notifyListeners();
   }
 
-  double get totalPrice {
+  void incrementQuantity(String id) {
+    final index = _items.indexWhere((item) => item.id == id);
+
+    if (index >= 0) {
+      _items[index].quantity++;
+      notifyListeners();
+    }
+  }
+
+  void decrementQuantity(String id) {
+    final index = _items.indexWhere((item) => item.id == id);
+
+    if (index >= 0) {
+      if (_items[index].quantity > 1) {
+        _items[index].quantity--;
+      } else {
+        _items.removeAt(index);
+      }
+
+      notifyListeners();
+    }
+  }
+
+  void clearCart() {
+    _items.clear();
+    notifyListeners();
+  }
+
+  double get totalAmount {
     double total = 0;
 
     for (var item in _items) {
-      total += item['harga'] * item['jumlah'];
+      total += item.price * item.quantity;
     }
 
     return total;

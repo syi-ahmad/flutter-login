@@ -1,12 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../helpers.dart';
+import '../models/cart_item.dart';
+import '../providers/cart_provider.dart';
 
 class CartPage extends StatefulWidget {
-  final List<Map<String, dynamic>> keranjang;
-
-  const CartPage({super.key, required this.keranjang});
+  const CartPage({super.key});
 
   @override
   State<CartPage> createState() => _CartPageState();
@@ -14,14 +15,6 @@ class CartPage extends StatefulWidget {
 
 class _CartPageState extends State<CartPage> {
   bool _diskonAktif = true;
-
-  int _hitungSubtotal() {
-    int subtotal = 0;
-    for (var item in widget.keranjang) {
-      subtotal += (item['harga'] as int) * (item['jumlah'] as int);
-    }
-    return subtotal;
-  }
 
   int _hitungDiskon(int subtotal) {
     if (!_diskonAktif) {
@@ -35,24 +28,6 @@ class _CartPageState extends State<CartPage> {
 
   int _hitungPajak(int subtotal, int diskon) {
     return ((subtotal - diskon) * 0.1).round();
-  }
-
-  void _tambahItem(int index) {
-    setState(() {
-      widget.keranjang[index]['jumlah'] =
-          (widget.keranjang[index]['jumlah'] as int) + 1;
-    });
-  }
-
-  void _kurangiItem(int index) {
-    setState(() {
-      int jumlah = widget.keranjang[index]['jumlah'] as int;
-      if (jumlah > 1) {
-        widget.keranjang[index]['jumlah'] = jumlah - 1;
-      } else {
-        widget.keranjang.removeAt(index);
-      }
-    });
   }
 
   void _hapusSemua() {
@@ -73,8 +48,8 @@ class _CartPageState extends State<CartPage> {
             TextButton(
               onPressed: () {
                 Navigator.pop(dialogContext);
+                context.read<CartProvider>().clearCart();
                 setState(() {
-                  widget.keranjang.clear();
                   _diskonAktif = true;
                 });
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -109,19 +84,6 @@ class _CartPageState extends State<CartPage> {
 
   @override
   Widget build(BuildContext context) {
-    int subtotal = _hitungSubtotal();
-    int diskon = _hitungDiskon(subtotal);
-    int pajak = _hitungPajak(subtotal, diskon);
-    int total = subtotal - diskon + pajak;
-
-    Widget isiPesanan = widget.keranjang.isEmpty
-        ? _buildKosong()
-        : _buildDaftarItem();
-
-    Widget bagianBawah = widget.keranjang.isEmpty
-        ? const SizedBox.shrink()
-        : _buildBagianBawah(subtotal, diskon, pajak, total);
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -132,18 +94,35 @@ class _CartPageState extends State<CartPage> {
             children: [
               _buildHeader(),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildJudulPesanan(),
-                      const SizedBox(height: 12),
-                      Expanded(child: isiPesanan),
-                      bagianBawah,
-                      const SizedBox(height: 20),
-                    ],
-                  ),
+                child: Consumer<CartProvider>(
+                  builder: (context, cart, child) {
+                    int subtotal = cart.totalAmount.toInt();
+                    int diskon = _hitungDiskon(subtotal);
+                    int pajak = _hitungPajak(subtotal, diskon);
+                    int total = subtotal - diskon + pajak;
+
+                    Widget isiPesanan = cart.items.isEmpty
+                        ? _buildKosong()
+                        : _buildDaftarItem(cart.items);
+
+                    Widget bagianBawah = cart.items.isEmpty
+                        ? const SizedBox.shrink()
+                        : _buildBagianBawah(subtotal, diskon, pajak, total);
+
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildJudulPesanan(cart.items.isEmpty),
+                          const SizedBox(height: 12),
+                          Expanded(child: isiPesanan),
+                          bagianBawah,
+                          const SizedBox(height: 20),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -219,7 +198,7 @@ class _CartPageState extends State<CartPage> {
     );
   }
 
-  Widget _buildJudulPesanan() {
+  Widget _buildJudulPesanan(bool kosong) {
     return Row(
       children: [
         const Expanded(
@@ -233,7 +212,7 @@ class _CartPageState extends State<CartPage> {
             ),
           ),
         ),
-        widget.keranjang.isEmpty ? const SizedBox.shrink() : _buildDiskonChip(),
+        kosong ? const SizedBox.shrink() : _buildDiskonChip(),
       ],
     );
   }
@@ -275,14 +254,14 @@ class _CartPageState extends State<CartPage> {
     );
   }
 
-  Widget _buildDaftarItem() {
+  Widget _buildDaftarItem(List<CartItem> items) {
     List<Widget> daftar = [];
 
-    for (int i = 0; i < widget.keranjang.length; i++) {
+    for (var item in items) {
       daftar.add(
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: _buildItem(i),
+          child: _buildItem(item),
         ),
       );
     }
@@ -292,10 +271,9 @@ class _CartPageState extends State<CartPage> {
     return ListView(padding: EdgeInsets.zero, children: daftar);
   }
 
-  Widget _buildItem(int index) {
-    Map<String, dynamic> item = widget.keranjang[index];
-    int harga = item['harga'] as int;
-    int jumlah = item['jumlah'] as int;
+  Widget _buildItem(CartItem item) {
+    int harga = item.price.toInt();
+    int jumlah = item.quantity;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -316,10 +294,14 @@ class _CartPageState extends State<CartPage> {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: item['warna'] as Color,
+              color: warnaPrimarySoft,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(item['ikon'] as IconData, color: warnaIkon, size: 36),
+            child: const Icon(
+              Icons.shopping_bag_outlined,
+              color: warnaIkon,
+              size: 36,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -327,7 +309,7 @@ class _CartPageState extends State<CartPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item['nama'] as String,
+                  item.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -375,7 +357,9 @@ class _CartPageState extends State<CartPage> {
                     _buildTombolJumlah(
                       Icons.remove,
                       warnaMuted,
-                      () => _kurangiItem(index),
+                      () => context.read<CartProvider>().decrementQuantity(
+                        item.id,
+                      ),
                     ),
                     SizedBox(
                       width: 24,
@@ -392,7 +376,9 @@ class _CartPageState extends State<CartPage> {
                     _buildTombolJumlah(
                       Icons.add,
                       warnaAccent,
-                      () => _tambahItem(index),
+                      () => context.read<CartProvider>().incrementQuantity(
+                        item.id,
+                      ),
                     ),
                   ],
                 ),
