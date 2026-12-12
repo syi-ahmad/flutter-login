@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 class CartProvider with ChangeNotifier {
   final List<Map<String, dynamic>> _items = [];

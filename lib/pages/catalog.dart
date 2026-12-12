@@ -1,3 +1,5 @@
+import 'package:provider/provider.dart';
+import '../providers/cart_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,7 +16,6 @@ class CatalogPage extends StatefulWidget {
 
 class _CatalogPageState extends State<CatalogPage> {
   final TextEditingController _pencarianController = TextEditingController();
-  final List<Map<String, dynamic>> _keranjang = [];
 
   String _kategoriDipilih = 'Semua';
 
@@ -88,45 +89,40 @@ class _CatalogPageState extends State<CatalogPage> {
     return hasil;
   }
 
-  int _jumlahItem() {
-    int jumlah = 0;
-    for (var item in _keranjang) {
-      jumlah += item['jumlah'] as int;
-    }
-    return jumlah;
+ int _jumlahItem() {
+  int jumlah = 0;
+
+  for (var item in context.read<CartProvider>().items) {
+    jumlah += item['jumlah'] as int;
   }
+
+  return jumlah;
+}
 
   int _totalHarga() {
-    int total = 0;
-    for (var item in _keranjang) {
-      total += (item['harga'] as int) * (item['jumlah'] as int);
-    }
-    return total;
+  int total = 0;
+
+  for (var item in context.read<CartProvider>().items) {
+    total += (item['harga'] as int) * (item['jumlah'] as int);
   }
+
+  return total;
+}
 
   void _tambahKeKeranjang(Map<String, dynamic> produk) {
-    setState(() {
-      for (var item in _keranjang) {
-        if (item['nama'] == produk['nama']) {
-          item['jumlah'] = (item['jumlah'] as int) + 1;
-          return;
-        }
-      }
+  context.read<CartProvider>().addToCart(produk);
 
-      _keranjang.add({
-        'nama': produk['nama'],
-        'harga': produk['harga'],
-        'ikon': produk['ikon'],
-        'warna': produk['warna'],
-        'jumlah': 1,
-      });
-    });
-  }
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text('${produk['nama']} ditambahkan ke keranjang'),
+    ),
+  );
+}
 
   Future<void> _bukaKeranjang() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => CartPage(keranjang: _keranjang)),
+      MaterialPageRoute(builder: (context) => CartPage(keranjang: context.read<CartProvider>().items)),
     );
 
     // Setelah kembali dari Cart, jumlah dan total di Catalog perlu diperbarui.
@@ -147,6 +143,7 @@ class _CatalogPageState extends State<CatalogPage> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<CartProvider>();
     List<Map<String, dynamic>> produkTampil = _produkYangTampil();
     int jumlahItem = _jumlahItem();
     int totalHarga = _totalHarga();
