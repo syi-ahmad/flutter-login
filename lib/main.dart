@@ -1,9 +1,17 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'providers/cart_provider.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'pages/login.dart';
 
 void main() {
-  runApp(const KasirApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (context) => CartProvider(),
+      child: const KasirApp(),
+    ),
+  );
 }
 
 class KasirApp extends StatelessWidget {
